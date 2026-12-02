@@ -10,6 +10,7 @@ function setRenderOptions(o){
 
 function stripMd(t){return t.replace(/\*{1,3}(.+?)\*{1,3}/g,'$1').replace(/_{1,3}(.+?)_{1,3}/g,'$1').replace(/`(.+?)`/g,'$1').trim();}
 function getFilename(md){
+  md=String(md).replace(/[\uE001-\uE00C]/g,'');
   for(const l of md.split('\n').filter(x=>x.trim())){const m=l.match(/^\s*#{1,3}\s+(.+)/);if(m){const n=stripMd(m[1]).replace(/[/:*?"<>|\\]/g,'').trim();return(n||'output')+'.docx';}}
   return(stripMd((md.split('\n').find(x=>x.trim())||'')).replace(/[/:*?"<>|\\]/g,'').slice(0,30)||'output')+'.docx';
 }
@@ -395,7 +396,7 @@ function parseMd(md){
   const cbs={top:cb,bottom:cb,left:cb,right:cb};
 
   // 인라인 파서: 볼드/이탤릭 내부에 수식이 있어도 정확히 처리
-  function parseInlineTokens(text, bold=false, italic=false, small=false){
+  function parseInlineTokens(text, bold=false, italic=false, small=false, fx=null){
     const tokens=[];let i=0;
     while(i<text.length){
       // \(...\) 인라인 수식
@@ -409,29 +410,38 @@ function parseMd(md){
         if(m){tokens.push({type:'image',alt:m[1],ref:'',url:m[2].trim()});i+=m[0].length;continue;}
         m=rest.match(/^!\[([^\]]*)\]\[([^\]]*)\]/);
         if(m){const ref=m[2]||m[1];tokens.push({type:'image',alt:m[1],ref:ref,url:imageRefs[normRef(ref)]||''});i+=m[0].length;continue;}
-        tokens.push({type:'text',text:'!',bold,italic,small});i++;continue; // 그림 문법이 아닌 '!['
+        tokens.push({type:'text',text:'!',bold,italic,small,fx});i++;continue; // 그림 문법이 아닌 '!['
       }
       // [text](url) 링크
-      if(text[i]==='['){const m=text.slice(i).match(/^\[([^\]]+)\]\(([^)]+)\)/);if(m){tokens.push({type:'link',text:m[1],url:m[2]});i+=m[0].length;continue;}else{tokens.push({type:'text',text:'[',bold,italic,small});i++;continue;}}
+      if(text[i]==='['){const m=text.slice(i).match(/^\[([^\]]+)\]\(([^)]+)\)/);if(m){tokens.push({type:'link',text:m[1],url:m[2]});i+=m[0].length;continue;}else{tokens.push({type:'text',text:'[',bold,italic,small,fx});i++;continue;}}
       // https:// URL
       if(text.slice(i,i+4)==='http'){const m=text.slice(i).match(/^https?:\/\/[^\s<>"]+/);if(m){tokens.push({type:'link',text:m[0],url:m[0]});i+=m[0].length;continue;}}
       // ***bold+italic***
-      if(text.slice(i,i+3)==='***'){const e=text.indexOf('***',i+3);if(e>i){tokens.push(...parseInlineTokens(text.slice(i+3,e),true,true,small));i=e+3;continue;}}
+      if(text.slice(i,i+3)==='***'){const e=text.indexOf('***',i+3);if(e>i){tokens.push(...parseInlineTokens(text.slice(i+3,e),true,true,small,fx));i=e+3;continue;}}
       // **bold**
-      if(text.slice(i,i+2)==='**'){const e=text.indexOf('**',i+2);if(e>i){tokens.push(...parseInlineTokens(text.slice(i+2,e),true,italic,small));i=e+2;continue;}}
+      if(text.slice(i,i+2)==='**'){const e=text.indexOf('**',i+2);if(e>i){tokens.push(...parseInlineTokens(text.slice(i+2,e),true,italic,small,fx));i=e+2;continue;}}
       // *italic*
-      if(text[i]==='*'&&text[i+1]!=='*'){const e=text.indexOf('*',i+1);if(e>i&&text[e+1]!=='*'){tokens.push(...parseInlineTokens(text.slice(i+1,e),bold,true,small));i=e+1;continue;}}
+      if(text[i]==='*'&&text[i+1]!=='*'){const e=text.indexOf('*',i+1);if(e>i&&text[e+1]!=='*'){tokens.push(...parseInlineTokens(text.slice(i+1,e),bold,true,small,fx));i=e+1;continue;}}
       // `code`
-      if(text[i]==='`'){const e=text.indexOf('`',i+1);if(e>i){tokens.push({type:'text',text:text.slice(i+1,e),bold,italic,small});i=e+1;continue;}}
+      if(text[i]==='`'){const e=text.indexOf('`',i+1);if(e>i){tokens.push({type:'text',text:text.slice(i+1,e),bold,italic,small,fx});i=e+1;continue;}}
+      // 검토 표시: 노랑(E001)·분홍(E002) 형광펜은 E004 까지, 취소선(E003)은 E005 까지
+      if(text[i]>='\uE001'&&text[i]<='\uE00C'){
+        const c=text[i],kind=c==='\uE001'?'y':c==='\uE002'?'p':c==='\uE006'?'g':c==='\uE007'?'l':c==='\uE008'?'c':c==='\uE009'?'r':c==='\uE00A'?'m':c==='\uE00B'?'n':c==='\uE00C'?'w':c==='\uE003'?'s':'';
+        if(kind){
+          const e=text.indexOf(kind==='s'?'\uE005':'\uE004',i+1);
+          if(e>i){tokens.push(...parseInlineTokens(text.slice(i+1,e),bold,italic,small,Object.assign({},fx,kind==='s'?{strike:true}:{hl:kind})));i=e+1;continue;}
+        }
+        i++;continue; // 짝이 없는 표시 문자는 건너뜀
+      }
       // <small>작은 글씨</small>
       if(text[i]==='<'){
-        if(text.slice(i,i+7).toLowerCase()==='<small>'){const e=text.toLowerCase().indexOf('</small>',i+7);if(e>i){tokens.push(...parseInlineTokens(text.slice(i+7,e),bold,italic,true));i=e+8;continue;}}
-        tokens.push({type:'text',text:'<',bold,italic,small});i++;continue; // 그 밖의 '<' 는 글자 그대로
+        if(text.slice(i,i+7).toLowerCase()==='<small>'){const e=text.toLowerCase().indexOf('</small>',i+7);if(e>i){tokens.push(...parseInlineTokens(text.slice(i+7,e),bold,italic,true,fx));i=e+8;continue;}}
+        tokens.push({type:'text',text:'<',bold,italic,small,fx});i++;continue; // 그 밖의 '<' 는 글자 그대로
       }
       // 일반 텍스트 축적
       let j=i;
-      while(j<text.length&&!'$[*`<'.includes(text[j])&&!(text[j]==='\\'&&text[j+1]==='(')&&!(text[j]==='h'&&text.slice(j,j+4)==='http')&&!(text[j]==='!'&&text[j+1]==='['))j++;
-      if(j>i){tokens.push({type:'text',text:text.slice(i,j),bold,italic,small});i=j;}else i++;
+      while(j<text.length&&!'$[*`<'.includes(text[j])&&!(text[j]>='\uE001'&&text[j]<='\uE00C')&&!(text[j]==='\\'&&text[j+1]==='(')&&!(text[j]==='h'&&text.slice(j,j+4)==='http')&&!(text[j]==='!'&&text[j+1]==='['))j++;
+      if(j>i){tokens.push({type:'text',text:text.slice(i,j),bold,italic,small,fx});i=j;}else i++;
     }
     return tokens;
   }
@@ -456,7 +466,9 @@ function parseMd(md){
       } else if(tk.type==='link'){
         out.push(new ExternalHyperlink({link:tk.url,children:[new TextRun({text:tk.text,color:'0563C1',underline:{type:UnderlineType.SINGLE},font:fnt,size:fs,bold:tk.bold||baseBold})]}));
       } else if(tk.type==='text'&&tk.text){
-        out.push(new TextRun({text:tk.text,font:fnt,size:tk.small?Math.max(fs-4,14):fs,bold:tk.bold||baseBold,italics:tk.italic||false,color:col}));
+        {const fx=tk.fx||{},fill=fx.hl==='p'?'FFEDF6':fx.hl==='g'?'E3F6E5':fx.hl==='l'?'F0FBD2':fx.hl==='c'?'DFFCFF':fx.hl==='r'?'FFE2E2':fx.hl==='m'?'F7BFF1':fx.hl==='n'?'F8EBDE':fx.hl==='w'?null:(fx.hl?'FFFCBF':null);
+        out.push(new TextRun({text:tk.text,font:fnt,size:tk.small?Math.max(fs-4,14):fs,bold:tk.bold||baseBold,italics:tk.italic||false,
+          color:fx.strike?'888888':fx.hl==='w'?'8A8A8A':col,strike:!!fx.strike,shading:fill?{type:ShadingType.CLEAR,fill:fill,color:'auto'}:undefined}));}
       }
     }
     return out.length?out:[new TextRun({text:''})];
@@ -713,6 +725,14 @@ function parseMd(md){
     // 확장 프로그램 페이지에서 파일 내용을 그대로 HTML 로 넣지 않도록 특수문자를 먼저 이스케이프하고,
     // 표 셀 줄바꿈 등에 흔히 쓰이는 안전한 태그(<br>, <sub>, <sup>, <b>, <i>, <u>, <strong>, <em>, <small>)만 다시 허용한다.
     t=_esc(t).replace(/&lt;br\s*\/?&gt;/gi,'<br>').replace(/&lt;(\/?)(sub|sup|b|i|u|strong|em|small)&gt;/gi,'<$1$2>');
+    // 검토 표시: 형광펜(E001·E002 … E004)과 삭제선(E003 … E005)이 겹쳐도 되게 차례대로 짝을 맞춘다. 짝 없는 닫는 표시는 버리고, 안 닫힌 것은 줄 끝에서 닫는다.
+    {const st=[];t=t.replace(/[\uE001-\uE00C]/g,function(ch){
+      if(ch==='\uE001'||ch==='\uE002'||ch==='\uE003'||ch==='\uE006'||(ch>='\uE006'&&ch<='\uE00C')){st.push(ch);return ch==='\uE001'?'<mark>':ch==='\uE002'?'<mark class="pink">':ch==='\uE006'?'<mark class="green">':ch==='\uE007'?'<mark class="lime">':ch==='\uE008'?'<mark class="sky">':ch==='\uE009'?'<mark class="red">':ch==='\uE00A'?'<mark class="magenta">':ch==='\uE00B'?'<mark class="brown">':ch==='\uE00C'?'<mark class="gray">':'<del>';}
+      const top=st[st.length-1];
+      if(ch==='\uE004'&&(top==='\uE001'||top==='\uE002'||top==='\uE006'||(top>='\uE006'&&top<='\uE00C'))){st.pop();return '</mark>';}
+      if(ch==='\uE005'&&top==='\uE003'){st.pop();return '</del>';}
+      return '';});
+      while(st.length){t+=(st.pop()==='\uE003'?'</del>':'</mark>');}}
     return t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>')
       .replace(/!\[([^\]]*)\]\(([^)]+)\)/g,function(_,alt,url){return imgHtml(alt,url.trim(),'');})
       .replace(/!\[([^\]]*)\]\[([^\]]*)\]/g,function(_,alt,ref){ref=ref||alt;return imgHtml(alt,imageRefs[normRef(ref)]||'',ref);})
@@ -726,7 +746,10 @@ function parseMd(md){
 // ════════════════════════════════════════════════════════
 // 파일 내용 정리 / .docx 생성 (원본 convert() 에서 화면(UI) 부분만 뺀 것)
 // ════════════════════════════════════════════════════════
-function cleanMdBase(raw){return String(raw||'').replace(/^﻿/,'').replace(/\[cite[^\]]*\]/gi,'');}
+function cleanMdBase(raw){return String(raw||'').replace(/^﻿/,'').replace(/\[cite[^\]]*\]/gi,'')
+  // 검토 표시: md 주석을 개인 사용 문자로 바꿔 둔다 (이 뷰어만 알아본다). 노랑 E001 / 분홍 E002 / 녹색 E006 / 연두 E007 / 시안 E008 / 빨강 E009 / 마젠타 E00A / 갈색 E00B / 회색 E00C / 취소선 E003 / 형광펜 끝 E004 / 취소선 끝 E005
+  .replace(/<!--hl:y-->/g,'\uE001').replace(/<!--hl:p-->/g,'\uE002').replace(/<!--hl:g-->/g,'\uE006').replace(/<!--hl:l-->/g,'\uE007').replace(/<!--hl:c-->/g,'\uE008').replace(/<!--hl:r-->/g,'\uE009').replace(/<!--hl:m-->/g,'\uE00A').replace(/<!--hl:n-->/g,'\uE00B').replace(/<!--hl:w-->/g,'\uE00C').replace(/<!--del-->/g,'')
+  .replace(/<!--\/hl-->/g,'\uE004').replace(/<!--\/del-->/g,'');}   // 삭제선 주석은 화면 전용이라 파일·Word·PDF 에는 반영하지 않는다 (옛 파일에 있어도 표시 없이 지나감)
 // BOM·[cite] 제거 → <!-- --> 주석 제거 → 그림 참조 정의 추출(imageRefs 갱신, 정의 줄은 본문에서 제거)
 function cleanMd(raw){return extractImageRefs(stripHtmlComments(cleanMdBase(raw)));}
 function getPdfName(md){return getFilename(md).replace(/\.docx$/i,'.pdf');}

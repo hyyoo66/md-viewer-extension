@@ -1,27 +1,31 @@
-:root{--accent:#c8521a;--ink:#1a1917;--ink2:#5a5854;--ink3:#9e9b96;--border:#e2e0da;--bg:#e9e7e2}
+:root{--accent:#1f6feb;--ink:#1b2530;--ink2:#44505c;--ink3:#66737f;--border:#d5dbe1;--bg:#eef0f3;--bar:#f4f6f8}
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:'맑은 고딕','Malgun Gothic',sans-serif}
 
 /* ── 상단 도구 막대 (sticky: 스크롤 좌표 계산이 단순하도록 문서 흐름 안에 둔다) ── */
-#toolbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;
-  padding:8px 16px;background:#fff;border-bottom:1px solid var(--border);font-size:13px}
-.tb-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;flex:0 1 auto;min-width:0;overflow-x:auto;margin-left:auto}
+#toolbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;
+  height:42px;padding:0 10px;background:var(--bar);border-bottom:1px solid var(--border);font-size:13px}
+.tb-marks{display:flex;align-items:center;gap:8px;flex-shrink:0;padding-right:10px;margin-right:2px;border-right:1px solid var(--border)}
+.tb-marks .btn{white-space:nowrap}
+.tb-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;flex:0 1 auto;min-width:0;overflow-x:auto;margin-left:auto;scrollbar-width:thin}
 .tb-actions .btn{flex-shrink:0;white-space:nowrap}
-.lbl{font-size:11px;color:var(--ink3)}
-.fname{font-family:Consolas,monospace;font-size:12px;color:var(--accent);font-weight:600;
+.lbl{font-size:12px;color:var(--ink3)}
+.fname{font-family:Consolas,monospace;font-size:13px;color:var(--accent);font-weight:700;margin-right:6px;
   flex:1 1 0;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .status{font-size:12px;color:#276a3a;flex-shrink:0;white-space:nowrap}
 .status.err{color:#8b2e24}
-.btn{cursor:pointer;font:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--border);border-radius:4px;background:#fff;color:var(--ink2)}
-.btn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn{cursor:pointer;height:28px;padding:0 10px;font:13px 'Malgun Gothic','맑은 고딕','Segoe UI',sans-serif;border:1px solid var(--border);border-radius:5px;background:#fff;color:var(--ink)}
+.btn:hover{background:#eaf1ff;border-color:var(--accent)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
-.btn.primary:hover{background:#a8421a;border-color:#a8421a}
+.btn.primary:hover{background:#1858c4;border-color:#1858c4}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 
 [hidden]{display:none!important}
+/* ── 알림 메시지창 (화면 위쪽 가운데, 연노랑 둥근 상자 한 줄) ── */
+.msgbox{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:300;max-width:80vw;padding:8px 14px;border-radius:6px;background:#fff8dc;border:1px solid #e0c97a;color:#1d2730;font:13px/1.4 "Malgun Gothic","Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
 /* ── A4 용지처럼 보이는 미리보기 ── */
-#stage{padding:18px 12px 60px}
+#stage{position:relative;padding:18px 12px 60px}
 #paper{width:210mm;max-width:100%;min-height:297mm;margin:0 auto;padding:15mm 17mm;background:#fff;
   box-shadow:0 2px 14px rgba(0,0,0,.18);
   font-family:'HY바탕',serif;font-size:10.5pt;line-height:1.5;color:#000;
@@ -39,31 +43,69 @@ body{background:var(--bg);color:var(--ink);font-family:'맑은 고딕','Malgun G
 #paper td{color:#1a1917;padding:3pt 7pt;border:1px solid #AAAAAA;font-family:'HY바탕',serif;font-size:9pt}
 #paper tr:nth-child(odd) td{background:#fff}
 #paper a{color:#0563C1}
+/* 검토 표시: 노랑·분홍 형광펜, 회색 취소선 (인쇄·PDF 에도 나오도록 색을 그대로 인쇄) */
+#paper mark{background:rgba(255,242,0,.25);color:inherit;padding:0}   /* 형광색은 반투명 25% (대표님 2026-11-25 "2배 투명하게", 처음 50%) (대표님 2026-11-24 "더 투명하게") */
+#paper mark.pink{background:rgba(255,182,217,.25)}
+#paper mark.green{background:rgba(143,220,152,.25)}
+#paper mark.lime{background:rgba(197,240,74,.25)}
+#paper mark.sky{background:rgba(127,243,255,.25)}
+#paper mark.red{background:rgba(255,138,138,.25)}
+#paper mark.magenta{background:rgba(224,0,200,.25)}   /* 자홍은 #e000c8 하나, 밝게는 투명으로 (대표님 D17 "안 A 하나로") */
+#paper mark.brown{background:rgba(227,176,122,.25)}
+#paper mark.gray{background:transparent;color:#8a8a8a}   /* W = 글자를 회색으로 (바탕 칠 아님, 대표님 2026-11-24) */
+#paper del{color:#d32f2f;text-decoration:line-through;text-decoration-color:#d32f2f}   /* 삭제선(저장된 검토 표시)은 빨강 — 대표님 2026-11-24 */
+/* 삭제선(화면 전용 검토 표시): 표 칸에는 scr 클래스, 글에는 <del class="scr">. 인쇄(PDF)에는 나오지 않는다 (아래 @media print) */
+/* 글자·줄 모두 빨강 (대표님 지시 2026-11-24, 회색·주황에서 바꿈). 표 칸은 칸 안 span(.scr-c)에 긋는다 */
+#paper td.scr,#paper th.scr,#paper del.scr{color:#d32f2f}
+#paper del.scr,#paper td.scr .scr-c,#paper th.scr .scr-c{text-decoration:line-through;text-decoration-color:#d32f2f;text-decoration-thickness:max(.96px,.0576em)}
+#paper td.scr.scr-v,#paper th.scr.scr-v{color:#8d4e00}#paper td.scr-v .scr-c,#paper th.scr-v .scr-c{text-decoration-color:#8d4e00}   /* 세로 삭제(|) = 진한 갈색 (대표님 2026-11-24 D39: 주황은 '고른 것' 전용이라 바꿈) */
 #paper code{font-family:Consolas,monospace;font-size:.92em}
 #paper img{max-width:100%;height:auto}
 #paper .img-ph{color:#888}
 #paper .empty{color:var(--ink3)}
 #paper .load-error{font-family:'맑은 고딕',sans-serif}
 
-/* ── 그림 삽입 기능 안내 (모달) ── */
-.modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;
-  padding:5vh 12px;overflow:auto;overscroll-behavior:contain}
-.modal-box{width:min(780px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:8px;
-  box-shadow:0 8px 40px rgba(0,0,0,.35);overscroll-behavior:contain}
-.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border)}
-.modal-head h2{margin:0;font-size:17px}
+/* ── 오른쪽 여백의 주석 칸 (Word·구글 문서의 메모처럼 붙은 글과 같은 높이에 놓는다) ── */
+#noteCol{position:absolute;top:0;left:0;height:0;z-index:5}
+#noteLines{position:absolute;top:0;left:0;pointer-events:none;z-index:4;overflow:visible}
+.note-card{position:absolute;padding:8px 26px 8px 10px;border:0;border-top:4px solid #8a94a6;border-radius:6px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12);font:13px/1.45 'Malgun Gothic','맑은 고딕','Segoe UI',sans-serif;color:#1d2730;cursor:pointer}
+.note-card .note-text{white-space:pre-wrap;word-break:break-word}
+/* 표시에 단 주석: 바탕은 흰색, 위 띠만 그 표시 색 (대표님 2026-11-24: "말풍선 위에 조금만 칠하면 어디를 뜻하는지 알지") */
+.note-card[class*="nk-"]{background:#fff;border:0;border-top:4px solid #8a94a6}   /* 테두리 없음, 위 띠만 (대표님 2026-11-24) */
+.note-card.nk-y{border-top-color:#f2d600}.note-card.nk-p{border-top-color:#ff8cc6}.note-card.nk-g{border-top-color:#3fae4a}.note-card.nk-l{border-top-color:#9ccc2e}.note-card.nk-c{border-top-color:#00b8d4}.note-card.nk-r{border-top-color:#e53935}.note-card.nk-m{border-top-color:#e000c8}.note-card.nk-n{border-top-color:#8d5a2b}.note-card.nk-w{border-top-color:#8a8a8a}.note-card.nk-s{border-top-color:#d32f2f}
+#paper .cmt-a.cmt-y,#paper .cmt-a.cmt-p,#paper .cmt-a.cmt-g,#paper .cmt-a.cmt-l,#paper .cmt-a.cmt-c,#paper .cmt-a.cmt-r,#paper .cmt-a.cmt-m,#paper .cmt-a.cmt-n,#paper .cmt-a.cmt-w,#paper .cmt-a.cmt-o,#paper .cmt-a.cmt-s{background:none;border-bottom:0}   /* 글자 테두리 없음 */
+.note-card .note-del{position:absolute;top:4px;right:8px;color:var(--ink3);font-size:12px;cursor:pointer}
+.note-card .note-del:hover{color:#c0392b}
+.note-card textarea{display:block;width:100%;min-height:56px;padding:2px 0;border:0;outline:0;background:transparent;font:inherit;resize:vertical}
+#paper .cmt-a{background:none;border-bottom:0}   /* 주석 단 글자에는 테두리 없음 (대표님 2026-11-24) */
+.keytable{border-collapse:collapse;width:100%;margin:6px 0}
+.keytable td{padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.keytable td:first-child{white-space:nowrap;width:1%}
+kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid #b9c2cc;border-bottom-width:2px;border-radius:4px;background:#fff;font:12px Consolas,monospace;text-align:center}
+/* ── 도움말 창의 탭 ── */
+.tabbar{display:flex;gap:2px;padding:0 10px;background:var(--bar);border-bottom:1px solid var(--border)}
+.tab{height:34px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;font:13px 'Malgun Gothic','맑은 고딕','Segoe UI',sans-serif;color:var(--ink2);cursor:pointer}
+.tab:hover{background:#eaf1ff}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+/* ── 도움말 (모달) ── */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(30,40,50,.30);display:flex;align-items:center;justify-content:center;
+  padding:3vh 12px;overflow:auto;overscroll-behavior:contain}
+.modal-box{width:min(780px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border:1px solid #b9c2cc;border-radius:8px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);overscroll-behavior:contain;overflow:hidden}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:var(--bar);border-bottom:1px solid var(--border)}
+.modal-head h2{margin:0;font-size:15px;font-weight:700}
 .modal-body{padding:6px 22px 22px;overflow:auto;font-size:13.5px;line-height:1.65;color:var(--ink)}
 .modal-body h3{font-size:14px;margin:18px 0 6px;color:var(--accent)}
 .modal-body p{margin:10px 0}
-.modal-body p.principle{margin:14px 0 4px;padding:9px 12px;background:#fff4ec;border-left:4px solid var(--accent);border-radius:3px;color:#7a2f0c}
+.modal-body p.principle{margin:14px 0 4px;padding:9px 12px;background:#eaf1ff;border-left:4px solid var(--accent);border-radius:3px;color:var(--ink)}
 .modal-body ol,.modal-body ul{margin:6px 0;padding-left:22px}
 .modal-body li{margin:3px 0}
-.modal-body code{font-family:Consolas,monospace;font-size:12.5px;background:#f2f1ec;padding:1px 5px;border-radius:3px}
-.modal-body pre{font-family:Consolas,'맑은 고딕',monospace;font-size:12px;line-height:1.55;background:#f7f6f2;border:1px solid var(--border);
+.modal-body code{font-family:Consolas,monospace;font-size:12.5px;background:var(--bar);padding:1px 5px;border-radius:3px}
+.modal-body pre{font-family:Consolas,'맑은 고딕',monospace;font-size:12px;line-height:1.55;background:var(--bar);border:1px solid var(--border);
   border-radius:6px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;word-break:break-all}
 .modal-body pre.block{max-height:300px;overflow:auto;user-select:all}
 .copyrow{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin:8px 0 4px}
-.edit-text{display:block;width:100%;height:52vh;min-height:220px;resize:vertical;margin:8px 0;padding:10px 12px;font-family:Consolas,'맑은 고딕',monospace;font-size:13px;line-height:1.55;color:var(--ink);background:#fbfaf7;border:1px solid var(--border);border-radius:6px;tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+.edit-text{display:block;width:100%;height:52vh;min-height:220px;resize:vertical;margin:8px 0;padding:10px 12px;font-family:Consolas,'맑은 고딕',monospace;font-size:13px;line-height:1.55;color:var(--ink);background:#fff;border:1px solid var(--border);border-radius:6px;tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
 .copymsg{font-size:12.5px;color:#276a3a}
 .copymsg.err{color:#8b2e24}
 .modal-body ul.feat{list-style:none;padding-left:0}
@@ -75,14 +117,35 @@ body{background:var(--bg);color:var(--ink);font-family:'맑은 고딕','Malgun G
 .modal-body summary{cursor:pointer;font-size:12.5px;color:var(--ink2)}
 .modal-body .extlink{font-family:Consolas,monospace;font-size:13px;color:#0563C1;text-decoration:underline;cursor:pointer}
 .modal-body .refsub{color:var(--ink3);margin-left:4px}
-.modal-body .addrline{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:14px 0 6px;padding:10px 12px;background:#f7f6f2;border:1px solid var(--border);border-radius:6px}
+.modal-body .addrline{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:14px 0 6px;padding:10px 12px;background:var(--bar);border:1px solid var(--border);border-radius:6px}
 .modal-body .addrline .extlink{font-size:15px;font-weight:700;user-select:all}
 
 /* ── 인쇄(= PDF 저장) ── */
 @page{size:A4;margin:15mm 17mm}
 @media print{
   body{background:#fff}
-  #toolbar,.modal{display:none!important}
+  #toolbar,.modal,.msgbox{display:none!important}
   #stage{padding:0}
   #paper{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}
+  #paper td.scr,#paper th.scr,#paper del.scr,#paper .scr-c{text-decoration:none}      /* 화면 전용 삭제선은 PDF 에 넣지 않는다 */
+  #paper td.scr{color:#1a1917}
+  #paper th.scr{color:#000}
+  #paper del.scr{color:inherit}
+  #noteCol,#noteLines{display:none!important}                                   /* 주석 칸·주석 표시는 PDF 에 넣지 않는다 */
+  #paper .cmt-a{background:none;border-bottom:0}
 }
+/* ── 대화 상자 (EasyPT #cdlg 형식) ── */
+#cdlg{position:fixed;inset:0;background:rgba(20,30,60,.28);display:flex;align-items:center;justify-content:center;z-index:400}
+#cdlg .cbox{background:#fff;border-radius:14px;padding:22px 26px;min-width:440px;max-width:560px;box-shadow:0 16px 48px rgba(20,30,60,.25);font:15px 'Malgun Gothic','맑은 고딕',sans-serif;color:var(--ink)}
+#cdlg .ct{font-weight:800;color:#1F3864;font-size:18px;margin-bottom:10px}
+#cdlg .cm{white-space:pre-line;line-height:1.6}
+#cdlg .cb{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+#cdlg button{font:600 14px 'Malgun Gothic','맑은 고딕',sans-serif;padding:8px 20px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer}
+#cdlg button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media print{#cdlg{display:none!important}}
+.note-card.side-l{border-top-right-radius:0}.note-card.side-r{border-top-left-radius:0}   /* 화살표가 나가는 쪽 모서리는 각지게: 띠와 화살표가 한 줄로 이어지게 */
+
+.note-card .note-empty{color:#9aa3ad;font-style:italic}   /* 글 없는 풍선 (대표님 2026-11-24: 풍선은 사라지지 않게) */
+
+.ro-badge{margin-left:8px;padding:2px 10px;border-radius:999px;border:1px solid #9aa6b2;color:#4a5866;font:700 12px 'Malgun Gothic',sans-serif}   /* EasyMD 읽기전용 */
+.note-card.nk-o{border-top-color:#8d4e00}   /* 열 삭제(|) 주석 = 진한 갈색 띠 */

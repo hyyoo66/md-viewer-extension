@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MD 뷰어 — 설정 안내</title>
+<title>ezMD 읽기전용 — 설정 안내</title>
 <style>
   :root{--accent:#c8521a;--ink:#1a1917;--ink2:#5a5854;--border:#e2e0da;--bg:#f5f4f0}
   *{box-sizing:border-box}
@@ -24,45 +24,30 @@
   button.plain{background:#fff;color:var(--ink2);border-color:var(--border);font-weight:400}
   code{font-family:Consolas,monospace;font-size:12.5px;background:#f2f1ec;padding:1px 5px;border-radius:3px}
   .note{font-size:12.5px;color:var(--ink2);margin-top:8px}
+  .newhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .newhead h2{margin:0}
+  .xbtn{background:#fff;color:var(--ink2);border:1px solid var(--border);font-weight:400;font-size:15px;padding:4px 12px}
+  .xbtn:hover{border-color:var(--ink2);color:var(--ink)}
+  .pastebox{display:block;width:100%;height:42vh;min-height:220px;resize:vertical;padding:12px 14px;font-family:Consolas,'맑은 고딕',monospace;font-size:13px;color:var(--ink);background:#fbfaf7;border:2px dashed #b9b4aa;border-radius:8px}
+  .pastebox:focus{outline:none;border-color:var(--accent);background:#fff}
+  .pastebox:not(:placeholder-shown){background:#fff}   /* 붙여넣은 뒤에도 점선 경계는 그대로 (대표님 2026-12-03 "경계선이 안 보여") */
+  .pastebox::placeholder{color:#8a867f}
 </style>
 </head>
 <body>
 <main>
-  <h1>MD 뷰어 → PDF / Word</h1>
+  <h1>ezMD 읽기전용</h1>
   <p class="sub">로컬 <code>.md</code> 파일을 열면 PDF 형태로 미리 보고, PDF 또는 Word(.docx)로 저장합니다.</p>
 
-  <section>
-    <h2>① 파일 URL 접근 상태</h2>
-    <div>현재: <span class="state" id="fileAccess">확인 중…</span></div>
-    <ol>
-      <li>아래 버튼으로 확장 프로그램 관리 화면을 엽니다.</li>
-      <li><b>"MD 뷰어 → PDF / Word"</b> 상세 정보에서 <b>"파일 URL에 대한 액세스 허용"</b>을 켭니다.</li>
-    </ol>
-    <div class="row"><button type="button" id="btnExt">확장 프로그램 상세 화면 열기</button></div>
-    <p class="note">브라우저가 직접 열 수 없는 주소라면 주소창에 <code>chrome://extensions</code> (Brave는 <code>brave://extensions</code>)를 입력해 이동하세요.</p>
-  </section>
-
-  <section>
-    <h2>② .md 파일 더블클릭으로 열기</h2>
-    <ol>
-      <li>탐색기에서 <code>.md</code> 파일을 우클릭 → <b>연결 프로그램</b> → Chrome(또는 Brave) 선택 → <b>"항상 사용"</b></li>
-      <li>이후 <code>.md</code> 파일을 더블클릭하면 브라우저가 열리면서 이 뷰어로 표시됩니다.</li>
-    </ol>
-  </section>
-
-  <section>
-    <h2>③ 사용 방법</h2>
-    <ul>
-      <li>편집은 외부 에디터로 하고, 저장한 뒤 이 탭에서 <b>F5</b>를 누르면 바뀐 내용이 다시 렌더링됩니다. 보던 자리는 그대로 유지됩니다.</li>
-      <li><b>PDF로 저장</b>: 인쇄 창에서 대상을 "PDF로 저장"으로 선택하세요. (Ctrl+P도 동일)</li>
-      <li><b>docx로 저장</b>: Word 문서(수식·표 포함)를 다운로드 폴더에 저장합니다.</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>새 파일 만들기 (붙여넣기)</h2>
-    <p class="note" style="margin:0 0 10px">AI가 쓴 md 를 복사해서 붙여넣으면 바로 미리보기·PDF·docx 로 만들 수 있습니다. 저장은 항상 새 .md 파일로 만들어지고(저장 창은 바탕화면에서 시작), 이미 있는 파일은 덮어쓰지 않습니다.</p>
-    <a href="viewer.html?paste=1"><button type="button">새 파일 만들기 열기</button></a>
+  <section class="newmd">
+    <div class="newhead">
+      <h2>새 파일 만들기 (.md)</h2>
+      <button type="button" class="xbtn" id="pasteClose" title="저장하지 않고 md 뷰어로 보기" aria-label="저장하지 않고 md 뷰어로 보기">✕</button>
+    </div>
+    <p class="note" style="margin:0 0 10px">AI가 쓴 md 를 아래 칸에 <b>Ctrl+V</b> 로 붙여넣으세요. 아래 <b>새 파일로 저장</b>을 누르면 저장한 파일이 md 뷰어에 보이고, PDF·docx·복사도 이 글로 됩니다. <b>✕</b> 는 저장하지 않고 md 뷰어로 봅니다.<br>
+      저장은 항상 <b>새 파일</b>로 만들어집니다. 저장 창은 <b>바탕화면</b>에서 시작하고, 이미 있는 파일은 덮어쓰지 않습니다.</p>
+    <textarea id="pasteBox" class="pastebox" spellcheck="false" placeholder="여기를 누르고 Ctrl+V 로 붙여넣으세요"></textarea>
+    <div class="row" style="align-items:center"><button type="button" id="pasteSave">💾 새 파일로 저장</button><span class="note" id="pasteMsg" style="margin:0"></span></div>
   </section>
 
   <section>
@@ -71,7 +56,35 @@
       <input type="text" id="pathInput" placeholder='예: D:\문서\보고서.md   (경로 복사로 붙여넣은 따옴표는 자동 제거)' spellcheck="false">
       <button type="button" id="btnOpen">열기</button>
     </div>
-    <p class="note">① 단계의 "파일 URL 액세스 허용"이 켜져 있어야 합니다.</p>
+    <p class="note">맨 아래 <b>"확장 프로그램 경로 · 파일 URL 접근"</b>이 켜져 있어야 합니다.</p>
+  </section>
+
+  <section>
+    <h2>사용 방법</h2>
+    <ul>
+      <li>편집은 외부 에디터로 하고, 저장한 뒤 이 탭에서 <b>F5</b>를 누르면 바뀐 내용이 다시 렌더링됩니다. 보던 자리는 그대로 유지됩니다.</li>
+      <li><b>PDF로 저장</b>: 인쇄 창에서 대상을 "PDF로 저장"으로 선택하세요. (Ctrl+P도 동일)</li>
+      <li><b>docx로 저장</b>: Word 문서(수식·표 포함)를 다운로드 폴더에 저장합니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>.md 파일 더블클릭으로 열기</h2>
+    <ol>
+      <li>탐색기에서 <code>.md</code> 파일을 우클릭 → <b>연결 프로그램</b> → Chrome(또는 Brave) 선택 → <b>"항상 사용"</b></li>
+      <li>이후 <code>.md</code> 파일을 더블클릭하면 브라우저가 열리면서 이 뷰어로 표시됩니다.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>확장 프로그램 경로 · 파일 URL 접근</h2>
+    <div>현재: <span class="state" id="fileAccess">확인 중…</span></div>
+    <ol>
+      <li>아래 버튼으로 확장 프로그램 관리 화면을 엽니다.</li>
+      <li><b>"ezMD 읽기전용"</b> 상세 정보에서 <b>"파일 URL에 대한 액세스 허용"</b>을 켭니다.</li>
+    </ol>
+    <div class="row"><button type="button" id="btnExt">확장 프로그램 상세 화면 열기</button></div>
+    <p class="note">브라우저가 직접 열 수 없는 주소라면 주소창에 <code>chrome://extensions</code> (Brave는 <code>brave://extensions</code>)를 입력해 이동하세요.</p>
   </section>
 </main>
 <script src="help.js"></script>
